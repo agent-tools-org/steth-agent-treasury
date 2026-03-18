@@ -1,0 +1,5 @@
+[project]
+id = "steth-agent-treasury"
+profile = "standard"
+budget = "$20/day"
+verify = "forge test"
