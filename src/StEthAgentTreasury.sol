@@ -18,6 +18,8 @@ contract StEthAgentTreasury {
     error CooldownNotElapsed();
     error InsufficientYield();
     error InvalidAddress();
+    error InsufficientBalance();
+    error WhitelistDisabled();
 
     // --- Events ---
     event Deposited(address indexed caller, uint256 amountWstEth, uint256 principalAddedStEth);
@@ -28,6 +30,7 @@ contract StEthAgentTreasury {
     event SpendCapUpdated(uint256 newCap);
     event CooldownUpdated(uint256 newCooldown);
     event EmergencyWithdraw(address indexed to, uint256 amountWstEth);
+    event WhitelistEnabledUpdated(bool enabled);
 
     // --- Immutables ---
     IWstETH public immutable WSTETH;
@@ -42,7 +45,10 @@ contract StEthAgentTreasury {
     uint256 public cooldown;
     uint256 public lastSpendTimestamp;
 
+    bool public whitelistEnabled = true;
     mapping(address => bool) public whitelistedRecipients;
+    address[] private _whitelistList;
+    mapping(address => uint256) private _whitelistIndex;
 
     // --- Modifiers ---
     modifier onlyOwner() {
