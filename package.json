@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "forge test -vv",
     "demo": "npx tsx scripts/demo.ts",
     "gasless-deploy": "npx tsx scripts/gasless-deploy.ts"
   },

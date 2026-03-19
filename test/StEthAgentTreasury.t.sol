@@ -482,6 +482,168 @@ contract StEthAgentTreasuryTest is Test {
         vm.expectRevert(StEthAgentTreasury.InvalidAddress.selector);
         treasury.addRecipient(address(0));
     }
+
+    // ========== Whitelist Toggle Tests ==========
+
+    function test_setWhitelistEnabled_onlyOwner() public {
+        vm.prank(nobody);
+        vm.expectRevert(StEthAgentTreasury.NotOwner.selector);
+        treasury.setWhitelistEnabled(false);
+    }
+
+    function test_setWhitelistEnabled_disablesWhitelist() public {
+        vm.prank(owner);
+        treasury.deposit(DEPOSIT_AMOUNT);
+        mockWstETH.setRate(1.20e18);
+
+        // recipient2 is notwhitelisted, but whitelist is disabled
+        vm.prank(owner);
+        treasury.setWhitelistEnabled(false);
+
+        vm.prank(agentAddr);
+        treasury.spendYield(recipient2, 1e18);
+        assertEq(mockWstETH.balanceOf(recipient2), 1e18);
+    }
+
+    function test_setWhitelistEnabled_reEnablesWhitelist() public {
+        vm.prank(owner);
+        treasury.deposit(DEPOSIT_AMOUNT);
+        mockWstETH.setRate(1.20e18);
+
+        vm.prank(owner);
+        treasury.setWhitelistEnabled(false);
+
+        vm.prank(agentAddr);
+        treasury.spendYield(recipient2, 1e18);
+
+        vm.prank(owner);
+        treasury.setWhitelistEnabled(true);
+
+        vm.prank(agentAddr);
+        vm.expectRevert(StEthAgentTreasury.RecipientNotAllowed.selector);
+        treasury.spendYield(recipient2, 1e18);
+    }
+
+    function test_setWhitelistEnabled_emitsEvent() public {
+        vm.expectEmit(false, false, false, true);
+        emit StEthAgentTreasury.WhitelistEnabledUpdated(false);
+
+        vm.prank(owner);
+        treasury.setWhitelistEnabled(false);
+    }
+
+    // ========== Whitelist Set Tests ==========
+
+    function test_getPolicy_returnsCorrectList() public {
+        vm.prank(owner);
+        treasury.addRecipient(recipient1);
+        vm.prank(owner);
+        treasury.addRecipient(recipient2);
+
+        (bool enabled, address[] memory list) = treasury.getPolicy();
+        assertTrue(enabled);
+        assertEq(list.length, 2);
+    }
+
+    function test_getPolicy_emptyList() public {
+        vm.prank(owner);
+        treasury.setAgent(agentAddr);
+
+        (bool enabled, address[] memory list) = treasury.getPolicy();
+        assertTrue(enabled);
+        assertEq(list.length, 0);
+    }
+
+    function test_removeRecipient_swapAndPop() public {
+        vm.prank(owner);
+        treasury.addRecipient(recipient1);
+        vm.prank(owner);
+        treasury.addRecipient(recipient2);
+
+        vm.prank(owner);
+        treasury.removeRecipient(recipient1);
+
+        (, address[] memory list) = treasury.getPolicy();
+        assertEq(list.length, 1);
+        assertEq(list[0], recipient2);
+    }
+
+    function test_addRecipient_noDuplicate() public {
+        vm.prank(owner);
+        treasury.addRecipient(recipient1);
+        vm.prank(owner);
+        treasury.addRecipient(recipient1);
+
+        (,address[] memory list) = treasury.getPolicy();
+        assertEq(list.length, 1);
+    }
+
+    // ========== validateSpend Tests ==========
+
+    function test_validateSpend_returnsTrueForValidSpend() public {
+        vm.prank(owner);
+        treasury.deposit(DEPOSIT_AMOUNT);
+        mockWstETH.setRate(1.20e18);
+
+        bool valid = treasury.validateSpend(recipient1, 1e18);
+        assertTrue(valid);
+    }
+
+    function test_validateSpend_returnsFalseWhenInsufficientBalance() public {
+        vm.prank(owner);
+        treasury.deposit(DEPOSIT_AMOUNT);
+        mockWstETH.setRate(1.20e18);
+
+        bool valid = treasury.validateSpend(recipient1, DEPOSIT_AMOUNT + 1);
+        assertFalse(valid);
+    }
+
+    function test_validateSpend_returnsFalseWhenWhitelistEnabledAndNotWhitelisted() public {
+        vm.prank(owner);
+        treasury.deposit(DEPOSIT_AMOUNT);
+        mockWstETH.setRate(1.20e18);
+
+        bool valid = treasury.validateSpend(recipient2, 1e18);
+        assertFalse(valid);
+    }
+
+    function test_validateSpend_returnsTrueWhenWhitelistDisabled() public {
+        vm.prank(owner);
+        treasury.deposit(DEPOSIT_AMOUNT);
+        mockWstETH.setRate(1.20e18);
+
+        vm.prank(owner);
+        treasury.setWhitelistEnabled(false);
+
+        bool valid = treasury.validateSpend(recipient2, 1e18);
+        assertTrue(valid);
+    }
+
+    // ========== spendYield Balance Check Tests ==========
+
+    function test_spendYield_revertsOnInsufficientBalance() public {
+        vm.prank(owner);
+        treasury.deposit(DEPOSIT_AMOUNT);
+        mockWstETH.setRate(1.20e18);
+
+        // Manually reduce balance by draining to another address
+        vm.prank(owner);
+        treasury.emergencyWithdraw();
+
+        // Re-deposit a smaller amount
+        mockWstETH.mint(owner, 1e18);
+        vm.prank(owner);
+        mockWstETH.approve(address(treasury), type(uint256).max);
+        vm.prank(owner);
+        treasury.deposit(1e18);
+        vm.prank(owner);
+        treasury.setSpendCap(0);
+
+        // Try to spend more than available
+        vm.prank(agentAddr);
+        vm.expectRevert(StEthAgentTreasury.InsufficientBalance.selector);
+        treasury.spendYield(recipient1, 2e18);
+    }
 }
 
 /// @dev Fork test that runs against mainnet wstETH. Requires ETH_RPC_URL env var.
