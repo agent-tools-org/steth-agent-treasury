@@ -546,10 +546,11 @@ contract StEthAgentTreasuryTest is Test {
     }
 
     function test_getPolicy_emptyList() public {
+        StEthAgentTreasury freshTreasury = new StEthAgentTreasury(address(mockWstETH), owner);
         vm.prank(owner);
-        treasury.setAgent(agentAddr);
+        freshTreasury.setAgent(agentAddr);
 
-        (bool enabled, address[] memory list) = treasury.getPolicy();
+        (bool enabled, address[] memory list) = freshTreasury.getPolicy();
         assertTrue(enabled);
         assertEq(list.length, 0);
     }
