@@ -101,7 +101,6 @@ contract StEthAgentTreasury {
         emit RecipientRemoved(recipient);
     }
 
-    /// @notice Set the maximum wstETH amount per spend transaction.
     function setSpendCap(uint256 _cap) external onlyOwner {
         spendCap = _cap;
         emit SpendCapUpdated(_cap);
@@ -113,57 +112,34 @@ contract StEthAgentTreasury {
         emit CooldownUpdated(_cooldown);
     }
 
-    /// @notice Emergency withdraw all wstETH to the owner.
-    function emergencyWithdraw() external onlyOwner {
-        uint256 balance = WSTETH_TOKEN.balanceOf(address(this));
-        principalFloorStEth = 0;
-        WSTETH_TOKEN.transfer(owner, balance);
-        emit EmergencyWithdraw(owner, balance);
+    /// @notice Enable or disable whitelist enforcement.
+    function setWhitelistEnabled(bool enabled) external onlyOwner {
+        whitelistEnabled = enabled;
+        emit WhitelistEnabledUpdated(enabled);
     }
 
-    // --- Agent Functions ---
+    /// @notice Add an address to the recipient whitelist.
+    function addRecipient(address recipient) external onlyOwner {
+        if (recipient == address(0)) revert InvalidAddress();
+        if (whitelistedRecipients[recipient]) return;
+        whitelistedRecipients[recipient] = true;
+        _whitelistIndex[recipient] = _whitelistList.length;
+        _whitelistList.push(recipient);
+        emit RecipientAdded(recipient);
+    }
 
-    /// @notice Spend yield to a whitelisted recipient. Only callable by the agent.
-    function spendYield(address recipient, uint256 wstethAmount) external onlyAgent {
-        if (!whitelistedRecipients[recipient]) revert RecipientNotAllowed();
-        if (spendCap > 0 && wstethAmount > spendCap) revert SpendExceedsCap();
-        if (cooldown > 0 && lastSpendTimestamp > 0 && block.timestamp < lastSpendTimestamp + cooldown) {
-            revert CooldownNotElapsed();
+    /// @notice Remove an address from the recipient whitelist.
+    function removeRecipient(address recipient) external onlyOwner {
+        if (!whitelistedRecipients[recipient]) return;
+        whitelistedRecipients[recipient] = false;
+        uint256 idx = _whitelistIndex[recipient];
+        uint256 lastIdx = _whitelistList.length - 1;
+        if (idx != lastIdx) {
+            address lastAddr = _whitelistList[lastIdx];
+            _whitelistList[idx] = lastAddr;
+            _whitelistIndex[lastAddr] = idx;
         }
-
-        uint256 spendValueStEth = WSTETH.getStETHByWstETH(wstethAmount);
-        uint256 currentBalance = WSTETH_TOKEN.balanceOf(address(this));
-        uint256 postSpendBalance = currentBalance - wstethAmount;
-        uint256 postSpendValueStEth = WSTETH.getStETHByWstETH(postSpendBalance);
-        if (postSpendValueStEth < principalFloorStEth) revert InsufficientYield();
-
-        lastSpendTimestamp = block.timestamp;
-        WSTETH_TOKEN.transfer(recipient, wstethAmount);
-
-        emit YieldSpent(recipient, wstethAmount, spendValueStEth);
+        _whitelistList.pop();
+        delete _whitelistIndex[recipient];
+        emit RecipientRemoved(recipient);
     }
-
-    // --- View Functions ---
-
-    /// @notice Returns the spendable yield in wstETH units.
-    function availableYield() external view returns (uint256) {
-        uint256 yieldStEth = _availableYieldStEth();
-        if (yieldStEth == 0) return 0;
-        return WSTETH.getWstETHByStETH(yieldStEth);
-    }
-
-    /// @notice Returns the principal floor in stETH units.
-    function principalFloor() external view returns (uint256) {
-        return principalFloorStEth;
-    }
-
-    // --- Internal ---
-
-    function _availableYieldStEth() internal view returns (uint256) {
-        uint256 balance = WSTETH_TOKEN.balanceOf(address(this));
-        if (balance == 0) return 0;
-        uint256 currentValueStEth = WSTETH.getStETHByWstETH(balance);
-        if (currentValueStEth <= principalFloorStEth) return 0;
-        return currentValueStEth - principalFloorStEth;
-    }
-}
