@@ -1,0 +1,39 @@
+{
+  "demo": "stETH Agent Treasury — On-Chain Demo",
+  "timestamp": "2026-03-19T01:05:35.000Z",
+  "blockNumber": "24688133",
+  "rpc": "https://ethereum-rpc.publicnode.com",
+  "contracts": {
+    "wstETH": "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0",
+    "stETH": "0xae7ab96520DE3A18E5e111B5EaAb095312D7fE84"
+  },
+  "lidoState": {
+    "stEthPerWstEth": "1.22965476780354332",
+    "wstethTotalSupply": "3387167.823856968807679135",
+    "totalPooledEther": "9251369.258438348891629592",
+    "stethTotalSupply": "9251369.258438348891629592"
+  },
+  "treasurySimulation": {
+    "depositAmount": "10 wstETH",
+    "principalFloorStEth": "12.296547678035433204",
+    "currentValueStEth": "12.296547678035433204",
+    "historicalExample": {
+      "description": "If deposited at wstETH launch (rate=1.0)",
+      "originalPrincipal": "10 stETH",
+      "currentValue": "12.296547678035433204 stETH",
+      "accruedYield": "2.296547678035433204 stETH",
+      "accruedYieldWstEth": "1.867636135089863529 wstETH",
+      "yieldPercentage": "22.96%"
+    },
+    "projectedAnnualYield": {
+      "apyEstimate": "3.5%",
+      "annualYieldStEth": "0.430379168731240162 stETH",
+      "annualYieldWstEth": "0.349999999999999999 wstETH"
+    }
+  },
+  "principalProtection": {
+    "mechanism": "Principal floor stored in stETH units at deposit time",
+    "invariant": "vault stETH value >= principalFloorStEth after every agent action",
+    "agentCanSpend": "Only yield above the floor, never the principal"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "steth-agent-treasury",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "demo": "npx tsx scripts/demo.ts",
+    "gasless-deploy": "npx tsx scripts/gasless-deploy.ts"
+  },
+  "dependencies": {
+    "dotenv": "^17.3.1",
+    "viem": "^2.0.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.0.0"
+  }
+}

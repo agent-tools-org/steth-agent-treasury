@@ -1,0 +1,12 @@
+{
+  "deployer": "0x3614A5bD7f206d4f9e89c6aEdC4d774e6d534D78",
+  "contractAddress": "0x04772e97d8eec5c0f11c5cfac6fc541fe3c97f46",
+  "deployTxHash": "0x95bbb48fd9919f9652182c5469b105916dca778a18c1776d4ea5f7e8309d8634",
+  "deployBlock": 17992675,
+  "gasUsed": 5000000,
+  "effectiveGasPrice": 0,
+  "explorerUrl": "https://sepoliascan.status.network/address/0x04772e97d8eec5c0f11c5cfac6fc541fe3c97f46",
+  "network": "Status Network Sepolia",
+  "chainId": 1660990954,
+  "timestamp": "2026-03-19T01:10:49.480Z"
+}
