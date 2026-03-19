@@ -497,8 +497,15 @@ contract StEthAgentTreasuryForkTest is Test {
     address public recipient = address(0xBEEF);
 
     function setUp() public {
-        // Only run with a fork
-        try vm.envString("ETH_RPC_URL") returns (string memory) {} catch {
+        // Only run with a fork: this test interacts with mainnet addresses.
+        string memory rpcUrl;
+        try vm.envString("ETH_RPC_URL") returns (string memory url) {
+            rpcUrl = url;
+        } catch {
+            vm.skip(true);
+        }
+        // If the RPC provider is rate-limited/unavailable, skip to keep unit tests stable.
+        try vm.createSelectFork(rpcUrl) returns (uint256) {} catch {
             vm.skip(true);
         }
 
