@@ -126,8 +126,10 @@ contract StEthAgentTreasury {
         }
 
         uint256 spendValueStEth = WSTETH.getStETHByWstETH(wstethAmount);
-        uint256 yieldAvailable = _availableYieldStEth();
-        if (spendValueStEth > yieldAvailable) revert InsufficientYield();
+        uint256 currentBalance = WSTETH_TOKEN.balanceOf(address(this));
+        uint256 postSpendBalance = currentBalance - wstethAmount;
+        uint256 postSpendValueStEth = WSTETH.getStETHByWstETH(postSpendBalance);
+        if (postSpendValueStEth < principalFloorStEth) revert InsufficientYield();
 
         lastSpendTimestamp = block.timestamp;
         WSTETH_TOKEN.transfer(recipient, wstethAmount);
